@@ -19,15 +19,27 @@ const VoicePrompt = z.object({
 @Injectable()
 export class OpenaiService {
   async generateImage(prompt: string, isUrl: boolean, isVertical = false) {
-    const generate = (
-      await openai.images.generate({
-        prompt,
-        model: 'gpt-image-1',
-        ...(isVertical ? { size: '1024x1536' } : { size: '1024x1024' }),
-      })
-    ).data[0];
+    const response = await openai.responses.create({
+      model: 'gpt-4.1-mini',
+      input: prompt,
+      tools: [
+        {
+          type: 'image_generation',
+          size: isVertical ? '1024x1536' : '1024x1024',
+        } as any,
+      ],
+    });
 
-    const b64 = generate.b64_json;
+    let b64: string | undefined;
+    for (const output of (response as any).output || []) {
+      if (output?.type === 'image_generation_call' && output?.result) {
+        b64 = output.result as string;
+        break;
+      }
+    }
+    if (!b64) {
+      throw new Error('OpenAI image_generation tool returned no result');
+    }
     return isUrl ? `data:image/png;base64,${b64}` : b64;
   }
 

@@ -33,12 +33,17 @@ const openaiImageClient = new OpenAI({
 });
 const dalle = {
   invoke: async (prompt: string): Promise<string> => {
-    const resp = await openaiImageClient.images.generate({
-      prompt,
-      model: 'gpt-image-1',
-      size: '1024x1024',
+    const response = await openaiImageClient.responses.create({
+      model: 'gpt-4.1-mini',
+      input: prompt,
+      tools: [{ type: 'image_generation', size: '1024x1024' } as any],
     });
-    return `data:image/png;base64,${resp.data[0].b64_json}`;
+    for (const output of (response as any).output || []) {
+      if (output?.type === 'image_generation_call' && output?.result) {
+        return `data:image/png;base64,${output.result}`;
+      }
+    }
+    throw new Error('OpenAI image_generation tool returned no result');
   },
 };
 
