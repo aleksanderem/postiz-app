@@ -5,7 +5,8 @@ import {
   ToolMessage,
 } from '@langchain/core/messages';
 import { END, START, StateGraph } from '@langchain/langgraph';
-import { ChatOpenAI, DallEAPIWrapper } from '@langchain/openai';
+import { ChatOpenAI } from '@langchain/openai';
+import OpenAI from 'openai';
 import { TavilySearchResults } from '@langchain/community/tools/tavily_search';
 import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
@@ -27,10 +28,24 @@ const model = new ChatOpenAI({
   temperature: 0.7,
 });
 
-const dalle = new DallEAPIWrapper({
+const openaiImageClient = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'dall-e-3',
 });
+const dalle = {
+  invoke: async (prompt: string): Promise<string> => {
+    const response = await openaiImageClient.responses.create({
+      model: 'gpt-4.1-mini',
+      input: prompt,
+      tools: [{ type: 'image_generation', size: '1024x1024' } as any],
+    });
+    for (const output of (response as any).output || []) {
+      if (output?.type === 'image_generation_call' && output?.result) {
+        return `data:image/png;base64,${output.result}`;
+      }
+    }
+    throw new Error('OpenAI image_generation tool returned no result');
+  },
+};
 
 interface WorkflowChannelsState {
   messages: BaseMessage[];
