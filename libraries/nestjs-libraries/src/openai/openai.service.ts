@@ -22,13 +22,13 @@ export class OpenaiService {
     const generate = (
       await openai.images.generate({
         prompt,
-        response_format: isUrl ? 'url' : 'b64_json',
-        model: 'dall-e-3',
-        ...(isVertical ? { size: '1024x1792' } : {}),
+        model: 'gpt-image-1',
+        ...(isVertical ? { size: '1024x1536' } : { size: '1024x1024' }),
       })
     ).data[0];
 
-    return isUrl ? generate.url : generate.b64_json;
+    const b64 = generate.b64_json;
+    return isUrl ? `data:image/png;base64,${b64}` : b64;
   }
 
   async generatePromptForPicture(prompt: string) {

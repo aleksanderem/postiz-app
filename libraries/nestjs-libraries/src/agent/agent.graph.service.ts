@@ -5,7 +5,8 @@ import {
   ToolMessage,
 } from '@langchain/core/messages';
 import { END, START, StateGraph } from '@langchain/langgraph';
-import { ChatOpenAI, DallEAPIWrapper } from '@langchain/openai';
+import { ChatOpenAI } from '@langchain/openai';
+import OpenAI from 'openai';
 import { TavilySearch } from '@langchain/tavily';
 import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
@@ -27,10 +28,19 @@ const model = new ChatOpenAI({
   temperature: 0.7,
 });
 
-const dalle = new DallEAPIWrapper({
+const openaiImageClient = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'dall-e-3',
 });
+const dalle = {
+  invoke: async (prompt: string): Promise<string> => {
+    const resp = await openaiImageClient.images.generate({
+      prompt,
+      model: 'gpt-image-1',
+      size: '1024x1024',
+    });
+    return `data:image/png;base64,${resp.data[0].b64_json}`;
+  },
+};
 
 interface WorkflowChannelsState {
   messages: BaseMessage[];
